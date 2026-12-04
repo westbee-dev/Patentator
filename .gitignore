@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+solution/data/*.db
+solution/data/*.db-journal
+.DS_Store
+Thumbs.db

@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Получение патента — Портал государственных услуг Российской Федерации</title>
+  <style>
+    /* Оригинальные шрифты ЕПГУ (из Паспорт гражданина РФ / styles.4978c9839d981481.css) */
+    @font-face {
+      font-family: 'Lato';
+      src: url('https://gu-st.ru/sf-portal-st/lib-assets/fonts/Lato-Regular-v3.woff2') format('woff2'),
+           url('https://gu-st.ru/sf-portal-st/lib-assets/fonts/Lato-Regular-v3.woff') format('woff');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Lato';
+      src: url('https://gu-st.ru/sf-portal-st/lib-assets/fonts/Lato-Bold-v3.woff2') format('woff2'),
+           url('https://gu-st.ru/sf-portal-st/lib-assets/fonts/Lato-Bold-v3.woff') format('woff');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Inter';
+      src: url('https://gu-st.ru/sf-portal-st/lib-assets/fonts/inter/inter-v20-cyrillic_latin-regular.woff2') format('woff2');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Inter';
+      src: url('https://gu-st.ru/sf-portal-st/lib-assets/fonts/inter/inter-v20-cyrillic_latin-500.woff2') format('woff2');
+      font-weight: 500;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Inter';
+      src: url('https://gu-st.ru/sf-portal-st/lib-assets/fonts/inter/inter-v20-cyrillic_latin-600.woff2') format('woff2');
+      font-weight: 600;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Inter';
+      src: url('https://gu-st.ru/sf-portal-st/lib-assets/fonts/inter/inter-v20-cyrillic_latin-700.woff2') format('woff2');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --font-main: 'Lato', 'Inter', Arial, sans-serif;
+      --color-background: #fafcff;
+      --color-surface: #ffffff;
+      --color-ink: #0b1f33;
+      --color-secondary: #66727f;
+      --color-gosblue: #0d4cd3;
+      --color-active-item: #1d5deb;
+      --color-pressed: #0b40b3;
+      --color-azzurro-alice: #edf2fe;
+      --color-divider: #99b1e6;
+      --color-mandorle-pelate: #fef0cc;
+      --color-giovani-steli: #ddf5e7;
+      --color-petalo-rosa: #fcd9de;
+      --list-bullet: #2b63e1;
+      --shadow-main: 0px 24px 48px rgba(230, 235, 245, 0.4), 0px 1px 4px rgb(227, 235, 252);
+      --shadow-main-sm: 0px 6px 16px rgba(230, 235, 245, 0.8), 0px 1px 4px rgb(227, 235, 252);
+      --shadow-head: 0 2px 2px rgba(157, 172, 207, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background-color: var(--color-background);
+      color: var(--color-ink);
+      font-family: var(--font-main);
+      font-style: normal;
+      font-weight: 400;
+      font-size: 16px;
+      line-height: 24px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Шапка портала (max-width: 1216px, белый фон, мягкая тень --shadow-head) */
+    .epgu-header {
+      background: #ffffff;
+      box-shadow: var(--shadow-head);
+      border-bottom: 1px solid #edf2fa;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .epgu-header-inner {
+      max-width: 1216px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .epgu-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .epgu-wordmark {
+      font-family: var(--font-main);
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      color: var(--color-gosblue);
+      line-height: 1;
+    }
+    .epgu-wordmark span { color: #ee3f58; }
+
+    .epgu-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .nav-btn {
+      background: transparent;
+      color: var(--color-ink);
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-family: var(--font-main);
+      font-size: 15px;
+      font-weight: 400;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s, color 0.15s;
+    }
+    .nav-btn:hover { background: var(--color-azzurro-alice); color: var(--color-gosblue); }
+    .nav-btn.active { background: var(--color-azzurro-alice); color: var(--color-gosblue); font-weight: 700; }
+
+    .epgu-user-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 14px;
+      color: var(--color-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Основной центрированный поток как на экранах ЕПГУ (634px) */
+    .container {
+      max-width: 634px;
+      padding: 0 16px;
+      margin: 36px auto 80px;
+    }
+
+    /* Кнопка < Назад с точным шевроном ЕПГУ */
+    .back-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      margin-bottom: 16px;
+      color: var(--color-gosblue);
+      font-family: var(--font-main);
+      font-size: 16px;
+      line-height: 24px;
+      cursor: pointer;
+    }
+    .back-button:hover { color: var(--color-active-item); }
+    .back-chevron {
+      display: inline-block;
+      width: 9px;
+      height: 16px;
+      background-color: currentColor;
+      -webkit-mask-image: url("data:image/svg+xml,%3csvg width='9' height='16' viewBox='0 0 9 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M7.5 1.5L1.5 8L7.5 14.5' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
+      mask-image: url("data:image/svg+xml,%3csvg width='9' height='16' viewBox='0 0 9 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M7.5 1.5L1.5 8L7.5 14.5' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-position: center;
+      mask-position: center;
+    }
+
+    h1 {
+      margin: 0 0 24px;
+      font-family: var(--font-main);
+      font-style: normal;
+      font-weight: 700;
+      font-size: 32px;
+      line-height: 40px;
+      color: var(--color-ink);
+    }
+
+    h2 {
+      margin: 24px 0 8px;
+      font-family: var(--font-main);
+      font-style: normal;
+      font-weight: 700;
+      font-size: 18px;
+      line-height: 26px;
+      color: var(--color-ink);
+    }
+
+    p {
+      margin: 0 0 14px;
+      font-size: 16px;
+      line-height: 24px;
+      color: var(--color-ink);
+    }
+
+    /* Теневые карточки (точные тени --shadow-main и --shadow-main-sm) */
+    .shadow-block {
+      background: var(--color-surface);
+      border-radius: 12px;
+      box-shadow: var(--shadow-main);
+      padding: 32px 36px;
+      margin-bottom: 24px;
+    }
+    .card-toggle-pad {
+      background: var(--color-surface);
+      border-radius: 12px;
+      box-shadow: var(--shadow-main-sm);
+      padding: 24px 28px;
+      margin-bottom: 24px;
+    }
+
+    .divider {
+      width: auto;
+      border: none;
+      border-bottom: 1px solid var(--color-divider);
+      margin: 18px 0 22px;
+    }
+
+    /* Списки (оригинальные CSS ::before маркеры ЕПГУ: полоска 8x2 и точка 8x8) */
+    ul.dash-list, ul.dot-list {
+      list-style: none;
+      padding: 0;
+      margin: 12px 0 20px;
+    }
+    ul.dash-list li, ul.dot-list li {
+      position: relative;
+      padding-left: 24px;
+      margin-bottom: 12px;
+      font-size: 16px;
+      line-height: 24px;
+      color: var(--color-ink);
+    }
+    ul.dot-list li:last-child, ul.dash-list li:last-child { margin-bottom: 0; }
+    ul.dash-list li::before {
+      content: " ";
+      position: absolute;
+      top: 11px;
+      left: 0;
+      display: inline-block;
+      width: 8px;
+      height: 2px;
+      border-radius: 1px;
+      background-color: var(--list-bullet);
+    }
+    ul.dot-list li::before {
+      content: " ";
+      position: absolute;
+      top: 8px;
+      left: 0;
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 9px;
+      background-color: var(--list-bullet);
+    }
+
+    /* Блоки .info-list-subtitle / .info-list-value точно как на скрине 3 и 4 */
+    .info-list-title {
+      font-family: var(--font-main);
+      font-weight: 700;
+      font-size: 18px;
+      line-height: 24px;
+      color: var(--color-ink);
+      margin-bottom: 12px;
+    }
+    .info-list-group-item:not(:last-child) { margin-bottom: 16px; }
+    .info-list-subtitle {
+      font-family: var(--font-main);
+      font-style: normal;
+      font-weight: 400;
+      font-size: 16px;
+      line-height: 24px;
+      color: var(--color-secondary);
+      margin-bottom: 4px;
+    }
+    .info-list-value {
+      font-family: var(--font-main);
+      font-style: normal;
+      font-weight: 400;
+      font-size: 16px;
+      line-height: 24px;
+      color: var(--color-ink);
+    }
+
+    /* Тёплая жёлтая плашка (#fef0cc из ЕПГУ) */
+    .plate-warning {
+      background: var(--color-mandorle-pelate);
+      color: var(--color-ink);
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin: 20px 0 6px;
+      font-size: 16px;
+      line-height: 24px;
+    }
+    .plate-warning strong {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .plate-error {
+      background: var(--color-petalo-rosa);
+      color: #6b0f1a;
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      font-size: 15px;
+      line-height: 22px;
+    }
+    .plate-success {
+      background: var(--color-giovani-steli);
+      color: #0b4a26;
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      font-size: 15px;
+      line-height: 22px;
+    }
+
+    /* Кнопки (.btn--primary и .button из styles.4978c9839d981481.css) */
+    .btn--primary {
+      background: var(--color-gosblue);
+      color: #ffffff;
+      border: 0;
+      border-radius: 8px;
+      padding: 14px 36px;
+      min-height: 52px;
+      font-family: var(--font-main);
+      font-size: 16px;
+      line-height: 24px;
+      font-weight: 400;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      transition: background-color 0.15s;
+    }
+    .btn--primary:hover { background: var(--color-active-item); }
+    .btn--primary:active { background: var(--color-pressed); }
+
+    .btn--outline {
+      min-height: 44px;
+      outline: none;
+      border-radius: 8px;
+      padding: 8px 20px;
+      text-align: center;
+      font-family: var(--font-main);
+      font-size: 16px;
+      line-height: 24px;
+      border: 1px solid var(--color-pressed);
+      color: var(--color-pressed);
+      background-color: #ffffff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn--outline:hover { border-color: #09338f; color: #09338f; background-color: #e7ecf7; }
+
+    .btn--danger-outline {
+      min-height: 44px;
+      border-radius: 8px;
+      padding: 8px 20px;
+      font-family: var(--font-main);
+      font-size: 16px;
+      line-height: 24px;
+      border: 1px solid #b91c1c;
+      color: #b91c1c;
+      background-color: #ffffff;
+      cursor: pointer;
+    }
+    .btn--danger-outline:hover { background-color: #fdebec; }
+
+    .link-plain {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: var(--color-gosblue);
+      font-family: var(--font-main);
+      font-size: 16px;
+      line-height: 24px;
+      font-weight: 400;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+    .link-plain:hover { color: var(--color-active-item); text-decoration: underline; }
+
+    .screen-buttons-container {
+      display: flex;
+      justify-content: center;
+      margin: 28px 0 0;
+    }
+    .btn-row {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 20px;
+    }
+
+    /* Поля ввода в стиле ЕПГУ */
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block;
+      font-size: 14px;
+      line-height: 20px;
+      color: var(--color-secondary);
+      margin-bottom: 6px;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid #cfd9e8;
+      border-radius: 8px;
+      font-family: var(--font-main);
+      font-size: 16px;
+      line-height: 24px;
+      color: var(--color-ink);
+      background: #ffffff;
+    }
+    .field input:focus, .field select:focus {
+      outline: none;
+      border-color: var(--color-gosblue);
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      margin: 10px 0;
+      cursor: pointer;
+    }
+    .check-row input { width: 18px; height: 18px; accent-color: var(--color-gosblue); }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 16px;
+      font-size: 13px;
+      line-height: 20px;
+      font-weight: 700;
+      background: var(--color-azzurro-alice);
+      color: var(--color-gosblue);
+    }
+    .pill.ok { background: var(--color-giovani-steli); color: #0b4a26; }
+    .pill.warn { background: var(--color-mandorle-pelate); color: #5c4300; }
+    .pill.err { background: var(--color-petalo-rosa); color: #6b0f1a; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header class="epgu-header">
+  <div class="epgu-header-inner">
+    <div class="epgu-logo" onclick="goHome()">
+      <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <rect x="2" y="3" width="24" height="6.5" rx="3.25" fill="#0D4CD3"/>
+        <rect x="2" y="11" width="18" height="6.5" rx="3.25" fill="#0D4CD3"/>
+        <rect x="2" y="19" width="24" height="6" rx="3" fill="#EE3F58"/>
+      </svg>
+      <div class="epgu-wordmark">гос<span>услуги</span></div>
+    </div>
+
+    <nav id="applicantNav" class="epgu-nav hidden">
+      <button class="nav-btn active" id="navStart" onclick="showApplicantView('wizard')">Услуга</button>
+      <button class="nav-btn" id="navApps" onclick="showApplicantView('apps')">Заявления</button>
+      <button class="nav-btn" id="navPayments" onclick="showApplicantView('payments')">Платежи НДФЛ</button>
+      <button class="nav-btn" id="navPatents" onclick="showApplicantView('patents')">Патенты</button>
+    </nav>
+
+    <nav id="officerNav" class="epgu-nav hidden">
+      <button class="nav-btn active" id="navQueue" onclick="showOfficerView('queue')">Очередь подразделения</button>
+      <button class="nav-btn" id="navTypos" onclick="showOfficerView('typos')">Опечатки</button>
+    </nav>
+
+    <div id="userBar" class="epgu-user-bar hidden">
+      <span id="userShortName"></span>
+      <button class="link-plain" style="font-size:14px;" onclick="logout()">Выйти</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <div id="globalNotice" class="hidden"></div>
+
+  <!-- ========== ЭКРАН ВХОДА / РЕГИСТРАЦИИ ========== -->
+  <section id="authView">
+    <div id="authLoginCard" class="shadow-block">
+      <h1 style="margin-bottom:8px;">Вход на портал</h1>
+      <p style="color:var(--color-secondary);margin-bottom:0;">Учебная идентификация по номеру телефона и SMS (код подтверждения: <b>123456</b>)</p>
+      <hr class="divider" />
+
+      <div class="field">
+        <label>Номер телефона</label>
+        <input id="loginPhone" value="+79991234567" placeholder="+7 999 123-45-67" />
+      </div>
+      <div class="btn-row" style="margin-top:0;margin-bottom:16px;">
+        <button class="link-plain" style="font-size:14px;" onclick="requestSms('loginPhone')">Запросить SMS-код</button>
+        <span style="color:var(--color-secondary);font-size:14px;">· Инспекторы:</span>
+        <button class="link-plain" style="font-size:14px;" onclick="quickOfficer('+79001110001')">ОВМ МВД (+79001110001)</button>
+        <button class="link-plain" style="font-size:14px;" onclick="quickOfficer('+79001110002')">ПВС МВД (+79001110002)</button>
+      </div>
+
+      <div class="field">
+        <label>Код из SMS</label>
+        <input id="loginCode" value="123456" />
+      </div>
+
+      <div class="btn-row">
+        <button class="btn--primary" onclick="login()">Войти</button>
+        <button class="btn--outline" onclick="toggleAuthMode(true)">Регистрация заявителя</button>
+      </div>
+    </div>
+
+    <div id="authRegCard" class="hidden">
+      <button class="back-button" onclick="toggleAuthMode(false)"><span class="back-chevron"></span> Назад</button>
+      <h1>Регистрация заявителя</h1>
+      <div class="shadow-block">
+        <div class="two-col">
+          <div class="field"><label>Номер телефона</label><input id="regPhone" value="+79991234567" /></div>
+          <div class="field"><label>Код из SMS (123456)</label><input id="regCode" value="123456" /></div>
+        </div>
+        <div class="field"><label>Фамилия, имя и отчество</label><input id="regName" value="Рахимов Алишер Закирович" /></div>
+        <div class="two-col">
+          <div class="field"><label>Дата рождения</label><input id="regBirth" type="date" value="1995-06-15" /></div>
+          <div class="field">
+            <label>Гражданство</label>
+            <select id="regCitizenship">
+              <option>Узбекистан</option>
+              <option>Таджикистан</option>
+              <option>Азербайджан</option>
+              <option>Молдова</option>
+              <option>Украина</option>
+              <option>Казахстан</option>
+            </select>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="field"><label>Серия паспорта</label><input id="regSeries" value="FA" /></div>
+          <div class="field"><label>Номер паспорта</label><input id="regNumber" value="7891234" /></div>
+        </div>
+        <div class="two-col">
+          <div class="field"><label>Дата въезда в РФ</label><input id="regEntry" type="date" /></div>
+          <div class="field"><label>Адрес пребывания</label><input id="regAddress" value="г. Тюмень, ул. Ленина, д. 10, кв. 5" /></div>
+        </div>
+        <label class="check-row"><input type="checkbox" id="regHqs" /> Высококвалифицированный специалист (ВКС)</label>
+        <label class="check-row"><input type="checkbox" id="regRes" /> Участник программы переселения</label>
+
+        <div class="screen-buttons-container">
+          <button class="btn--primary" onclick="register()">Зарегистрироваться</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== КАБИНЕТ ЗАЯВИТЕЛЯ (4 ЭКРАНА 1-В-1 КАК НА СКРИНАХ) ========== -->
+  <section id="applicantView" class="hidden">
+
+    <div id="appWizard">
+      <!-- ЭКРАН 1: В точности как «Получение паспорта гражданина РФ» -->
+      <div id="wizStep1" class="shadow-block">
+        <h1 style="margin-bottom:0;">Получение патента на работу</h1>
+        <hr class="divider" />
+        <p style="margin-bottom:8px;">Услуга поможет оформить патент иностранному гражданину, если:</p>
+        <ul class="dash-list">
+          <li>вы прибыли из Азербайджана, Таджикистана, Узбекистана, Молдовы или Украины</li>
+          <li>у вас нет статуса высококвалифицированного специалиста (ВКС)</li>
+          <li>вы не являетесь участником программы переселения соотечественников</li>
+          <li>внесён первый авансовый платёж НДФЛ и есть банковская квитанция</li>
+          <li>необходимо подать заявление в течение 30 календарных дней со дня въезда</li>
+        </ul>
+        <p style="margin-bottom:0;">
+          После одобрения получите патент лично в подразделении МВД и проверьте данные; при обнаружении опечатки <button class="link-plain" onclick="showApplicantView('patents')">подайте запрос на исправление</button>
+        </p>
+        <div class="screen-buttons-container">
+          <button class="btn--primary" onclick="setStep(2)">Начать</button>
+        </div>
+      </div>
+
+      <!-- ЭКРАН 2: В точности как «Что нужно для подачи заявления» -->
+      <div id="wizStep2" class="hidden">
+        <button class="back-button" onclick="setStep(1)"><span class="back-chevron"></span> Назад</button>
+        <h1>Что нужно для подачи заявления</h1>
+
+        <div class="card-toggle-pad">
+          <ul class="dot-list" style="margin:0;">
+            <li><span style="color:var(--color-gosblue)">Нотариальный перевод паспорта</span> и миграционная карта</li>
+            <li>Медицинское заключение и сертификат о владении русским языком, историей и основами законодательства РФ</li>
+            <li>Подтверждение первого авансового платежа НДФЛ за первый месяц действия патента</li>
+          </ul>
+        </div>
+
+        <h2>Срок подачи</h2>
+        <p>30 календарных дней со дня въезда в Российскую Федерацию. При превышении срока заявление принимается с фиксацией просрочки для рассмотрения в МВД</p>
+
+        <h2>Срок оказания услуги</h2>
+        <p>45 календарных дней со дня въезда в Российскую Федерацию до момента получения готового патента (п. 6.3)</p>
+
+        <h2>Стоимость</h2>
+        <p style="margin-bottom:6px;">Первый авансовый платёж НДФЛ</p>
+        <p>Платёж необходимо внести и подтвердить до подачи заявления на патент</p>
+
+        <h2>Что дальше</h2>
+        <p>Когда заявление рассмотрят, в ваш личный кабинет придёт статус решения и приглашение в подразделение МВД. На приёме сотрудники МВД сверят данные документов с бланком патента и выдадут его лично в руки</p>
+
+        <div class="screen-buttons-container">
+          <button class="btn--primary" onclick="setStep(3)">Перейти к заявлению</button>
+        </div>
+      </div>
+
+      <!-- ЭКРАН 3: В точности как «Проверьте ваши данные» -->
+      <div id="wizStep3" class="hidden">
+        <button class="back-button" onclick="setStep(2)"><span class="back-chevron"></span> Назад</button>
+        <h1>Проверьте ваши данные</h1>
+
+        <div class="card-toggle-pad">
+          <div class="info-list-title" id="pFullName" style="text-transform:uppercase;"></div>
+
+          <div class="info-list-group-item">
+            <div class="info-list-subtitle">Дата рождения</div>
+            <div class="info-list-value" id="pBirth"></div>
+          </div>
+
+          <div class="info-list-title" style="margin-top:20px;">Паспорт и въезд в РФ</div>
+          <div class="info-list-group-item">
+            <div class="info-list-subtitle">Серия и номер</div>
+            <div class="info-list-value" id="pPassport"></div>
+          </div>
+          <div class="info-list-group-item">
+            <div class="info-list-subtitle">Гражданство</div>
+            <div class="info-list-value" id="pCitizenship"></div>
+          </div>
+          <div class="info-list-group-item">
+            <div class="info-list-subtitle">Дата въезда в РФ</div>
+            <div class="info-list-value" id="pEntryDate"></div>
+          </div>
+          <div class="info-list-group-item">
+            <div class="info-list-subtitle">Адрес пребывания</div>
+            <div class="info-list-value" id="pStayAddress"></div>
+          </div>
+
+          <div class="plate-warning">
+            <strong>Проверьте дату въезда и гражданство</strong>
+            Все данные на экране должны совпадать с документами. Иначе в услуге откажут или зафиксируют просрочку
+            <div><button class="link-plain" style="margin-top:4px;" onclick="toggleProfileEdit()">Как редактировать данные</button></div>
+          </div>
+
+          <div id="pEditArea" class="hidden" style="margin-top:18px;">
+            <div class="two-col">
+              <div class="field"><label>Серия паспорта</label><input id="appSeries" /></div>
+              <div class="field"><label>Номер паспорта</label><input id="appNumber" /></div>
+            </div>
+            <div class="two-col">
+              <div class="field"><label>Дата въезда в РФ</label><input id="appEntryDate" type="date" /></div>
+              <div class="field"><label>Адрес пребывания</label><input id="appStayAddress" /></div>
+            </div>
+            <button class="btn--outline" onclick="saveProfileEdits()">Сохранить изменения</button>
+          </div>
+
+          <hr class="divider" />
+          <button class="link-plain" onclick="toggleProfileEdit()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+            Редактировать
+          </button>
+        </div>
+
+        <div class="screen-buttons-container">
+          <button class="btn--primary" onclick="setStep(4)">Верно</button>
+        </div>
+      </div>
+
+      <!-- ЭКРАН 4: В точности как «Проверьте ваш телефон» + выбор/оплата НДФЛ (п. 6.1) -->
+      <div id="wizStep4" class="hidden">
+        <button class="back-button" onclick="setStep(3)"><span class="back-chevron"></span> Назад</button>
+        <h1>Проверьте ваш телефон и оплату НДФЛ</h1>
+
+        <div class="card-toggle-pad">
+          <div class="info-list-group-item">
+            <div class="info-list-subtitle">Номер телефона</div>
+            <div class="info-list-value" id="pPhone"></div>
+          </div>
+          <div class="info-list-group-item">
+            <div class="info-list-subtitle">Авансовый платёж НДФЛ за первый месяц (п. 6.1)</div>
+            <div class="field" style="margin-top:6px;margin-bottom:0;">
+              <select id="appPaymentId"></select>
+            </div>
+          </div>
+
+          <div id="quickPayArea" class="hidden" style="background:var(--color-background);padding:16px;border-radius:8px;margin-top:16px;">
+            <div class="two-col">
+              <div class="field"><label>Сумма платежа (₽)</label><input id="wizPayAmount" type="number" value="7500" /></div>
+              <div class="field"><label>Номер квитанции банка</label><input id="wizPayReceipt" value="CHK-2026-001" /></div>
+            </div>
+            <div class="field"><label>Скан квитанции</label><input id="wizPayFile" value="ndfl_receipt.pdf" /></div>
+            <button class="btn--outline" onclick="registerPaymentFromWizard()">Подтвердить банковскую квитанцию</button>
+          </div>
+
+          <hr class="divider" />
+          <button class="link-plain" onclick="document.getElementById('quickPayArea').classList.toggle('hidden')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+            Внести или редактировать платёж НДФЛ
+          </button>
+        </div>
+
+        <div class="screen-buttons-container">
+          <button class="btn--primary" onclick="setStep(5)">Верно</button>
+        </div>
+      </div>
+
+      <!-- ЭКРАН 5: Подразделение МВД и документы (п. 6.2) -->
+      <div id="wizStep5" class="hidden">
+        <button class="back-button" onclick="setStep(4)"><span class="back-chevron"></span> Назад</button>
+        <h1>Подразделение и документы</h1>
+
+        <div class="card-toggle-pad">
+          <div class="field">
+            <label>Подразделение МВД или ФГУП «ПВС» МВД России по месту пребывания</label>
+            <select id="appDivisionId"></select>
+          </div>
+          <hr class="divider" />
+          <div class="two-col">
+            <div class="field"><label>Перевод паспорта</label><input id="docPass" value="passport_translation.pdf" /></div>
+            <div class="field"><label>Миграционная карта</label><input id="docMigr" value="migration_card.pdf" /></div>
+          </div>
+          <div class="two-col">
+            <div class="field"><label>Медицинское заключение</label><input id="docMed" value="medical_cert.pdf" /></div>
+            <div class="field"><label>Сертификат русского языка</label><input id="docLang" value="language_cert.pdf" /></div>
+          </div>
+          <div class="field" style="margin-bottom:0;"><label>Банковский документ об оплате НДФЛ</label><input id="docNdfl" value="ndfl_receipt.pdf" /></div>
+        </div>
+
+        <div class="screen-buttons-container">
+          <button class="btn--primary" onclick="submitApplication()">Отправить заявление</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- МОИ ЗАЯВЛЕНИЯ -->
+    <div id="appListSection" class="hidden">
+      <h1>Мои заявления</h1>
+      <div id="applicantApps"></div>
+    </div>
+
+    <!-- ПЛАТЕЖИ НДФЛ -->
+    <div id="appPaymentsSection" class="hidden">
+      <h1>Авансовые платежи НДФЛ</h1>
+      <div class="card-toggle-pad">
+        <div class="two-col">
+          <div class="field"><label>Сумма (₽)</label><input id="payAmount" type="number" value="7500" /></div>
+          <div class="field"><label>Оплачено месяцев</label><input id="payMonths" type="number" value="1" /></div>
+        </div>
+        <div class="two-col">
+          <div class="field"><label>Номер банковской квитанции</label><input id="payReceipt" value="CHK-2026-002" /></div>
+          <div class="field"><label>Файл квитанции</label><input id="payFile" value="ndfl_receipt_2.pdf" /></div>
+        </div>
+        <button class="btn--primary" onclick="registerPayment()">Внести авансовый платёж</button>
+      </div>
+      <div id="paymentsList"></div>
+    </div>
+
+    <!-- ПАТЕНТЫ (п. 6.3) -->
+    <div id="appPatentsSection" class="hidden">
+      <h1>Патенты и проверка данных</h1>
+      <div id="applicantPatents"></div>
+    </div>
+  </section>
+
+  <!-- ========== КАБИНЕТ СОТРУДНИКА МВД / ПВС МВД ========== -->
+  <section id="officerView" class="hidden">
+    <div id="officerQueueSection">
+      <h1 style="margin-bottom:8px;">Очередь подразделения</h1>
+      <p style="color:var(--color-secondary);margin-bottom:24px;">Заявления на выдачу патента, поступившие в ваше подразделение.</p>
+      <div id="officerQueue"></div>
+      <div id="officerCardBox" class="card-toggle-pad hidden"></div>
+    </div>
+
+    <div id="officerTyposSection" class="hidden">
+      <h1>Запросы на исправление опечаток</h1>
+      <div id="officerTypos"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  let token = localStorage.getItem("pis_token") || "";
+  let currentUser = null;
+  let divisions = [];
+  let wizardStep = 1;
+
+  document.getElementById("regEntry").value = new Date().toISOString().slice(0, 10);
+
+  function notify(msg, type = "ok") {
+    const box = document.getElementById("globalNotice");
+    box.textContent = msg;
+    box.className = type === "err" ? "plate-error" : (type === "warn" ? "plate-warning" : "plate-success");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function clearNotice() {
+    document.getElementById("globalNotice").className = "hidden";
+  }
+
+  async function api(url, method = "GET", body = null) {
+    const opts = { method, headers: { "Content-Type": "application/json" } };
+    if (token) opts.headers["Authorization"] = "Bearer " + token;
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(url, opts);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || data.error_message || data.message || "Ошибка запроса");
+    return data;
+  }
+
+  function toggleAuthMode(showReg) {
+    clearNotice();
+    document.getElementById("authLoginCard").classList.toggle("hidden", showReg);
+    document.getElementById("authRegCard").classList.toggle("hidden", !showReg);
+  }
+
+  function quickOfficer(phone) {
+    document.getElementById("loginPhone").value = phone;
+    document.getElementById("loginCode").value = "123456";
+    login();
+  }
+
+  async function requestSms(inputId) {
+    try {
+      const phone = document.getElementById(inputId).value;
+      const res = await api("/api/auth/request-sms", "POST", { phone });
+      notify(res.message, "ok");
+    } catch (e) { notify(e.message, "err"); }
+  }
+
+  async function login() {
+    try {
+      clearNotice();
+      const res = await api("/api/auth/login", "POST", {
+        phone: document.getElementById("loginPhone").value,
+        sms_code: document.getElementById("loginCode").value
+      });
+      token = res.session_token;
+      localStorage.setItem("pis_token", token);
+      await initSession();
+    } catch (e) { notify(e.message, "err"); }
+  }
+
+  async function register() {
+    try {
+      clearNotice();
+      const res = await api("/api/auth/register", "POST", {
+        phone: document.getElementById("regPhone").value,
+        sms_code: document.getElementById("regCode").value,
+        full_name: document.getElementById("regName").value,
+        birth_date: document.getElementById("regBirth").value,
+        citizenship: document.getElementById("regCitizenship").value,
+        passport_series: document.getElementById("regSeries").value,
+        passport_number: document.getElementById("regNumber").value,
+        entry_date: document.getElementById("regEntry").value,
+        stay_address: document.getElementById("regAddress").value,
+        is_hqs: document.getElementById("regHqs").checked,
+        is_resettlement: document.getElementById("regRes").checked
+      });
+      token = res.session_token;
+      localStorage.setItem("pis_token", token);
+      await initSession();
+    } catch (e) { notify(e.message, "err"); }
+  }
+
+  function logout() {
+    token = "";
+    currentUser = null;
+    localStorage.removeItem("pis_token");
+    clearNotice();
+    document.getElementById("authView").classList.remove("hidden");
+    document.getElementById("applicantView").classList.add("hidden");
+    document.getElementById("officerView").classList.add("hidden");
+    document.getElementById("applicantNav").classList.add("hidden");
+    document.getElementById("officerNav").classList.add("hidden");
+    document.getElementById("userBar").classList.add("hidden");
+  }
+
+  function goHome() {
+    if (!currentUser) return;
+    if (currentUser.role === "APPLICANT") {
+      showApplicantView("wizard");
+      setStep(1);
+    } else {
+      showOfficerView("queue");
+    }
+  }
+
+  function setStep(step) {
+    clearNotice();
+    wizardStep = step;
+    for (let i = 1; i <= 5; i++) {
+      document.getElementById(`wizStep${i}`).classList.toggle("hidden", i !== step);
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function showApplicantView(tab) {
+    clearNotice();
+    ["wizard", "apps", "payments", "patents"].forEach(t => {
+      const map = { wizard: "appWizard", apps: "appListSection", payments: "appPaymentsSection", patents: "appPatentsSection" };
+      document.getElementById(map[t]).classList.toggle("hidden", t !== tab);
+    });
+    const navMap = { wizard: "navStart", apps: "navApps", payments: "navPayments", patents: "navPatents" };
+    Object.values(navMap).forEach(id => document.getElementById(id).classList.remove("active"));
+    document.getElementById(navMap[tab]).classList.add("active");
+    if (tab !== "wizard") loadApplicantData();
+  }
+
+  function showOfficerView(tab) {
+    clearNotice();
+    document.getElementById("officerQueueSection").classList.toggle("hidden", tab !== "queue");
+    document.getElementById("officerTyposSection").classList.toggle("hidden", tab !== "typos");
+    document.getElementById("navQueue").classList.toggle("active", tab === "queue");
+    document.getElementById("navTypos").classList.toggle("active", tab === "typos");
+    loadOfficerData();
+  }
+
+  function toggleProfileEdit() {
+    document.getElementById("pEditArea").classList.toggle("hidden");
+  }
+
+  function saveProfileEdits() {
+    document.getElementById("pPassport").textContent = `${document.getElementById("appSeries").value} ${document.getElementById("appNumber").value}`;
+    document.getElementById("pEntryDate").textContent = document.getElementById("appEntryDate").value;
+    document.getElementById("pStayAddress").textContent = document.getElementById("appStayAddress").value;
+    document.getElementById("pEditArea").classList.add("hidden");
+  }
+
+  async function initSession() {
+    divisions = await api("/api/divisions");
+    document.getElementById("appDivisionId").innerHTML = divisions
+      .map(d => `<option value="${d.id}">${d.division_type}: ${d.name} (${d.address})</option>`)
+      .join("");
+
+    if (!token) return;
+    try {
+      currentUser = await api("/api/me");
+      document.getElementById("authView").classList.add("hidden");
+      document.getElementById("userBar").classList.remove("hidden");
+      document.getElementById("userShortName").textContent = currentUser.full_name;
+
+      if (currentUser.role === "APPLICANT") {
+        document.getElementById("applicantView").classList.remove("hidden");
+        document.getElementById("officerView").classList.add("hidden");
+        document.getElementById("applicantNav").classList.remove("hidden");
+        document.getElementById("officerNav").classList.add("hidden");
+
+        document.getElementById("pFullName").textContent = currentUser.full_name;
+        document.getElementById("pBirth").textContent = currentUser.birth_date;
+        document.getElementById("pPassport").textContent = `${currentUser.passport_series} ${currentUser.passport_number}`;
+        document.getElementById("pCitizenship").textContent = currentUser.citizenship;
+        document.getElementById("pEntryDate").textContent = currentUser.entry_date;
+        document.getElementById("pStayAddress").textContent = currentUser.stay_address;
+        document.getElementById("pPhone").textContent = currentUser.phone;
+
+        document.getElementById("appSeries").value = currentUser.passport_series;
+        document.getElementById("appNumber").value = currentUser.passport_number;
+        document.getElementById("appEntryDate").value = currentUser.entry_date;
+        document.getElementById("appStayAddress").value = currentUser.stay_address;
+
+        await loadApplicantData();
+        showApplicantView("wizard");
+        setStep(1);
+      } else {
+        document.getElementById("officerView").classList.remove("hidden");
+        document.getElementById("applicantView").classList.add("hidden");
+        document.getElementById("officerNav").classList.remove("hidden");
+        document.getElementById("applicantNav").classList.add("hidden");
+        await loadOfficerData();
+      }
+    } catch (e) { logout(); }
+  }
+
+  async function loadApplicantData() {
+    const payments = await api("/api/applicant/payments");
+    const free = payments.filter(p => !p.active_application_id);
+    document.getElementById("appPaymentId").innerHTML = free.length
+      ? free.map(p => `<option value="${p.id}">Квитанция №${p.receipt_number} — ${p.amount} ₽ (${p.payment_status})</option>`).join("")
+      : `<option value="0">Нет свободного подтверждённого платежа — внесите платёж ниже</option>`;
+
+    document.getElementById("paymentsList").innerHTML = payments.length
+      ? payments.map(p => `
+        <div class="card-toggle-pad">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+            <div>
+              <div class="info-list-title" style="margin-bottom:4px;">Платёж #${p.id} — №${p.receipt_number}</div>
+              <div class="info-list-subtitle" style="margin-bottom:0;">Сумма: ${p.amount} ₽ · Статус: ${p.payment_status}</div>
+            </div>
+            ${p.active_application_id ? `<span class="pill warn">Занят заявлением #${p.active_application_id}</span>` : `<span class="pill ok">Свободен</span>`}
+          </div>
+        </div>`).join("")
+      : `<div class="card-toggle-pad">У вас пока нет зарегистрированных платежей НДФЛ.</div>`;
+
+    const apps = await api("/api/applicant/applications");
+    document.getElementById("applicantApps").innerHTML = apps.length
+      ? apps.map(item => {
+          const a = item.application;
+          const openRev = item.revision_requests.find(r => !r.is_resolved);
+          const revBlock = (a.current_status === "NEEDS_REVISION" && openRev) ? `
+            <div class="plate-warning" style="margin-top:16px;">
+              <strong>Замечания инспектора к доработке</strong>
+              ${openRev.required_changes}
+              <div style="margin-top:14px;">
+                <div class="two-col">
+                  <div class="field"><label>Дата въезда в РФ</label><input id="revEntry_${a.id}" type="date" value="${a.entry_date}" /></div>
+                  <div class="field"><label>Номер паспорта</label><input id="revPass_${a.id}" value="${a.passport_number}" /></div>
+                </div>
+                <div class="field"><label>Адрес пребывания</label><input id="revAddr_${a.id}" value="${a.stay_address}" /></div>
+                <div class="field"><label>Обновлённый скан</label><input id="revFile_${a.id}" value="corrected_scan.pdf" /></div>
+                <button class="btn--primary" onclick="submitRevision(${a.id}, ${openRev.id}, ${a.division_id}, '${a.passport_series}')">Отправить исправления</button>
+              </div>
+            </div>` : "";
+          const histHtml = item.history.map(h =>
+            `<li><span style="color:var(--color-secondary)">${h.changed_at.slice(0, 19).replace("T", " ")}</span> — <b>${h.new_status}</b>: ${h.comment}</li>`
+          ).join("");
+          return `<div class="card-toggle-pad">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <div class="info-list-title" style="margin-bottom:0;">Заявление №${a.id}</div>
+              <div>
+                <span class="pill">${a.current_status}</span>
+                ${a.is_overdue ? `<span class="pill err">Просрочка &gt; 30 дней</span>` : `<span class="pill ok">В срок</span>`}
+              </div>
+            </div>
+            <hr class="divider" />
+            <div class="info-list-group-item"><div class="info-list-subtitle">Подразделение</div><div class="info-list-value">${a.division_type}: ${a.division_address}</div></div>
+            <div class="info-list-group-item"><div class="info-list-subtitle">Крайний срок подачи (30 дней)</div><div class="info-list-value">${a.submission_deadline}</div></div>
+            <div class="info-list-group-item"><div class="info-list-subtitle">Платёж НДФЛ</div><div class="info-list-value">Платёж #${a.ndfl_payment_id}</div></div>
+            ${a.decision_comment ? `<div class="info-list-group-item"><div class="info-list-subtitle">Комментарий по решению</div><div class="info-list-value">${a.decision_comment}</div></div>` : ""}
+            ${revBlock}
+            <div class="info-list-subtitle" style="margin-top:14px;">История статусов</div>
+            <ul class="dot-list" style="margin:6px 0 0;font-size:15px;">${histHtml}</ul>
+          </div>`;
+        }).join("")
+      : `<div class="card-toggle-pad">Вы ещё не подавали заявлений на патент.</div>`;
+
+    const patents = await api("/api/applicant/patents");
+    document.getElementById("applicantPatents").innerHTML = patents.length
+      ? patents.map(v => {
+          const p = v.patent;
+          return `<div class="card-toggle-pad">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div class="info-list-title" style="margin-bottom:0;">Патент ${p.series} ${p.number}</div>
+              ${p.picked_up_at ? `<span class="pill ok">Получен очно ${p.picked_up_at.slice(0, 10)}</span>` : `<span class="pill warn">Ожидает выдачи до ${p.pickup_deadline}</span>`}
+            </div>
+            <hr class="divider" />
+            <div class="info-list-group-item"><div class="info-list-subtitle">Владелец</div><div class="info-list-value"><b>${p.full_name}</b></div></div>
+            <div class="info-list-group-item"><div class="info-list-subtitle">Паспортные данные</div><div class="info-list-value">${p.passport_data}</div></div>
+            <div class="info-list-group-item"><div class="info-list-subtitle">Срок явки за патентом (45 дней)</div><div class="info-list-value">${p.pickup_deadline}</div></div>
+            <hr class="divider" />
+            <div class="info-list-title">Запрос на исправление опечатки</div>
+            <div class="two-col">
+              <div class="field"><label>Поле</label>
+                <select id="typoField_${p.id}">
+                  <option value="full_name">ФИО</option>
+                  <option value="passport_data">Паспортные данные</option>
+                  <option value="birth_date">Дата рождения</option>
+                </select>
+              </div>
+              <div class="field"><label>Правильное значение</label><input id="typoVal_${p.id}" placeholder="Как в документах" /></div>
+            </div>
+            <div class="field"><label>Описание опечатки</label><input id="typoDesc_${p.id}" placeholder="Краткий комментарий" /></div>
+            <button class="btn--outline" onclick="reportTypo(${p.id})">Отправить запрос об опечатке</button>
+            ${v.typo_requests.length ? `<div class="info-list-subtitle" style="margin-top:14px;">Запросы: ${v.typo_requests.map(t => `#${t.id} ${t.field_name} → «${t.expected_value}» (${t.status})`).join("; ")}</div>` : ""}
+          </div>`;
+        }).join("")
+      : `<div class="card-toggle-pad">Выданных патентов пока нет.</div>`;
+  }
+
+  async function registerPaymentFromWizard() {
+    try {
+      const res = await api("/api/applicant/payments", "POST", {
+        amount: parseFloat(document.getElementById("wizPayAmount").value),
+        paid_months_count: 1,
+        receipt_number: document.getElementById("wizPayReceipt").value,
+        receipt_file_name: document.getElementById("wizPayFile").value
+      });
+      notify(`Платёж #${res.payment_id} подтверждён (${res.payment_status}).`, "ok");
+      document.getElementById("quickPayArea").classList.add("hidden");
+      await loadApplicantData();
+    } catch (e) { notify(e.message, "err"); }
+  }
+
+  async function registerPayment() {
+    try {
+      const res = await api("/api/applicant/payments", "POST", {
+        amount: parseFloat(document.getElementById("payAmount").value),
+        paid_months_count: parseInt(document.getElementById("payMonths").value, 10),
+        receipt_number: document.getElementById("payReceipt").value,
+        receipt_file_name: document.getElementById("payFile").value
+      });
+      notify(`Платёж #${res.payment_id} подтверждён (${res.payment_status}).`, "ok");
+      await loadApplicantData();
+    } catch (e) { notify(e.message, "err"); }
+  }
+
+  async function submitApplication() {
+    try {
+      const res = await api("/api/applicant/applications", "POST", {
+        payment_id: parseInt(document.getElementById("appPaymentId").value, 10),
+        division_id: parseInt(document.getElementById("appDivisionId").value, 10),
+        entry_date: document.getElementById("appEntryDate").value,
+        stay_address: document.getElementById("appStayAddress").value,
+        passport_series: document.getElementById("appSeries").value,
+        passport_number: document.getElementById("appNumber").value,
+        documents: [
+          { doc_type: "PASSPORT_TRANSLATION", file_name: document.getElementById("docPass").value },
+          { doc_type: "MIGRATION_CARD", file_name: document.getElementById("docMigr").value },
+          { doc_type: "MEDICAL_CERTIFICATE", file_name: document.getElementById("docMed").value },
+          { doc_type: "LANGUAGE_CERTIFICATE", file_name: document.getElementById("docLang").value },
+          { doc_type: "NDFL_RECEIPT", file_name: document.getElementById("docNdfl").value }
+        ]
+      });
+      showApplicantView("apps");
+      notify(`Заявление №${res.application_id} подано (статус: ${res.status}, крайний срок: ${res.due_date}).`, res.is_overdue ? "warn" : "ok");
+    } catch (e) { notify(e.message, "err"); }
+  }
+
+  async function submitRevision(appId, revId, divisionId, series) {
+    try {
+      const res = await api("/api/applicant/revisions", "POST", {
+        application_id: appId,
+        revision_request_id: revId,
+        updated_division_id: divisionId,
+        updated_entry_date: document.getElementById(`revEntry_${appId}`).value,
+        updated_stay_address: document.getElementById(`revAddr_${appId}`).value,
+        updated_passport_series: series,
+        updated_passport_number: document.getElementById(`revPass_${appId}`).value,
+        applicant_comment: "Обновлены поля анкеты и документы",
+        new_documents: [{ doc_type: "PASSPORT_TRANSLATION", file_name: document.getElementById(`revFile_${appId}`).value }]
+      });
+      notify(`Исправления по заявлению №${appId} отправлены (${res.status}).`, "ok");
+      await loadApplicantData();
+    } catch (e) { notify(e.message, "err"); }
+  }
+
+  async function reportTypo(patentId) {
+    try {
+      const res = await api("/api/applicant/typos", "POST", {
+        patent_id: patentId,
+        field_name: document.getElementById(`typoField_${patentId}`).value,
+        expected_value: document.getElementById(`typoVal_${patentId}`).value,
+        typo_description: document.getElementById(`typoDesc_${patentId}`).value
+      });
+      notify(res.message, "ok");
+      await loadApplicantData();
+    } catch (e) { notify(e.message, "err"); }
+  }
+
+  async function loadOfficerData() {
+    const queue = await api("/api/officer/queue");
+    document.getElementById("officerQueue").innerHTML = queue.length
+      ? queue.map(q => `
+        <div class="card-toggle-pad">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+            <div>
+              <div class="info-list-title" style="margin-bottom:4px;">Заявление №${q.application_id} — ${q.applicant_full_name}</div>
+              <div class="info-list-subtitle" style="margin-bottom:0;">Гражданство: ${q.citizenship} · Въезд: ${q.entry_date} · Срок: ${q.submission_deadline}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="pill">${q.status}</span>
+              ${q.is_overdue ? `<span class="pill err">Просрочено</span>` : ""}
+              <button class="btn--outline" onclick="openOfficerCard(${q.application_id})">Открыть</button>
+            </div>
+          </div>
+        </div>`).join("")
+      : `<div class="card-toggle-pad">В очереди вашего подразделения пока нет заявлений.</div>`;
+
+    const typos = await api("/api/officer/typos");
+    document.getElementById("officerTypos").innerHTML = typos.length
+      ? typos.map(t => `
+        <div class="card-toggle-pad">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div class="info-list-title" style="margin-bottom:0;">Запрос #${t.id} (Патент #${t.patent_id})</div>
+            <span class="pill">${t.status}</span>
+          </div>
+          <hr class="divider" />
+          <div class="info-list-group-item"><div class="info-list-subtitle">Поле</div><div class="info-list-value">${t.field_name}: «${t.current_value}» → «${t.expected_value}»</div></div>
+          ${t.status === "NEW" ? `<div class="btn-row"><button class="btn--primary" onclick="resolveTypo(${t.id}, true)">Подтвердить и исправить</button><button class="btn--danger-outline" onclick="resolveTypo(${t.id}, false)">Отклонить</button></div>` : ""}
+        </div>`).join("")
+      : `<div class="card-toggle-pad">Открытых запросов об опечатках нет.</div>`;
+  }
+
+  async function openOfficerCard(appId) {
+    const card = await api(`/api/officer/applications/${appId}`);
+    const a = card.application;
+    const box = document.getElementById("officerCardBox");
+    box.classList.remove("hidden");
+    const patentBlock = card.patent ? `
+      <div class="plate-success" style="margin-top:16px;">
+        <strong>Выдан патент ${card.patent.series} ${card.patent.number}</strong>
+        Срок явки до ${card.patent.pickup_deadline}.
+        ${card.patent.picked_up_at
+          ? `Выдан очно ${card.patent.picked_up_at.slice(0, 10)} (сверка пройдена).`
+          : `<div style="margin-top:12px;"><button class="btn--primary" onclick="recordPickup(${card.patent.id}, ${a.id})">Зафиксировать очную выдачу и сверку</button></div>`}
+      </div>` : "";
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div class="info-list-title" style="margin-bottom:0;">Карточка заявления №${a.id}</div>
+        <span class="pill">${a.current_status}</span>
+      </div>
+      <hr class="divider" />
+      <div class="info-list-group-item"><div class="info-list-subtitle">Заявитель</div><div class="info-list-value"><b>${card.applicant_profile.full_name}</b> (${card.applicant_profile.citizenship})</div></div>
+      <div class="info-list-group-item"><div class="info-list-subtitle">Паспорт и адрес пребывания</div><div class="info-list-value">${a.passport_series} ${a.passport_number} · ${a.stay_address}</div></div>
+      <div class="info-list-group-item"><div class="info-list-subtitle">Платёж НДФЛ</div><div class="info-list-value">#${card.payment.id} (${card.payment.receipt_number}, ${card.payment.amount} ₽)</div></div>
+      <div class="info-list-group-item"><div class="info-list-subtitle">Документы</div><div class="info-list-value">${card.documents.map(d => `${d.doc_type}: ${d.file_name}`).join(", ")}</div></div>
+      <div class="btn-row">
+        ${a.current_status === "SUBMITTED" ? `<button class="btn--primary" onclick="officerAction('/api/officer/start-review', {application_id: ${a.id}})">Взять в работу</button>` : ""}
+        ${a.current_status === "UNDER_REVIEW" ? `
+          <div style="width:100%;" class="field"><label>Комментарий для доработки или причины отказа</label><input id="revInstr" placeholder="Укажите замечания или причину" /></div>
+          <button class="btn--outline" onclick="officerAction('/api/officer/request-revision', {application_id: ${a.id}, instructions: document.getElementById('revInstr').value || 'Уточните данные и обновите сканы'})">На доработку</button>
+          <button class="btn--primary" onclick="officerAction('/api/officer/approve', {application_id: ${a.id}})">Одобрить и выдать патент</button>
+          <button class="btn--danger-outline" onclick="officerAction('/api/officer/reject', {application_id: ${a.id}, reason: document.getElementById('revInstr').value || 'Отказ по результатам проверки'})">Отказать</button>
+        ` : ""}
+      </div>
+      ${patentBlock}
+    `;
+  }
+
+  async function officerAction(url, payload) {
+    try {
+      const res = await api(url, "POST", payload);
+      notify(res.message, "ok");
+      await loadOfficerData();
+      await openOfficerCard(payload.application_id);
+    } catch (e) { notify(e.message, "err"); }
+  }
+
+  async function recordPickup(patentId, appId) {
+    try {
+      const res = await api("/api/officer/pickup", "POST", { patent_id: patentId, is_verified_by_applicant: true, is_data_correct: true });
+      notify(res.message, "ok");
+      await loadOfficerData();
+      await openOfficerCard(appId);
+    } catch (e) { notify(e.message, "err"); }
+  }
+
+  async function resolveTypo(typoId, approved) {
+    try {
+      const res = await api("/api/officer/resolve-typo", "POST", { typo_id: typoId, is_approved: approved, comment: approved ? "Исправлено" : "Отклонено" });
+      notify(res.message, "ok");
+      await loadOfficerData();
+    } catch (e) { notify(e.message, "err"); }
+  }
+
+  initSession();
+</script>
+</body>
+</html>
