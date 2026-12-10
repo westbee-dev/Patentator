@@ -90,6 +90,7 @@ classDiagram
         -datetime createdAt
         -datetime expiresAt
         +verify(code) bool
+        +attachToUser(userId) void
     }
 
     class NdflPayment {
@@ -472,7 +473,7 @@ classDiagram
     Division "1" -- "0..*" PatentApplication : receives
 
     User "1" -- "0..*" Session : holds
-    User "1" -- "0..*" SmsConfirmation : verifies
+    User "0..1" -- "0..*" SmsConfirmation : verifies
     User "1" -- "0..*" NdflPayment : pays
     User "1" -- "0..*" PatentApplication : submits
     User "0..1" -- "0..*" PatentApplication : reviews
@@ -512,7 +513,7 @@ classDiagram
     PatentApplicationService ..> ApplicationValidator : validates input
     PatentApplicationService ..> PaymentGatewayClient : confirms receipt
     PatentApplicationService ..> PatentRepository : persists data
-    PatentApplicationService ..> NdflPayment : registers confirmed
+    PatentApplicationService ..> NdflPayment : registers and binds
     PatentApplicationService ..> PatentApplication : creates and updates
     PatentApplicationService ..> TypoCorrectionRequest : creates
     PatentApplicationService ..> ChangeBundle : prepares
@@ -561,7 +562,7 @@ classDiagram
 | Класс / Слой | Назначение и распределение ответственности |
 | --- | --- |
 | `PatentApplicationForm` | Экранный компонент заявителя: оформляет оплату НДФЛ (`registerNdflPayment`), подаёт первичное заявление (`submitApplication`) и исправленную версию после возврата (`submitRevision`). |
-| `AuthController`, `AuthService`, `Session`, `SmsConfirmation` | Регистрация и вход по номеру телефона и SMS-коду (`123456` в учебной реализации), проверка ролевой принадлежности (`requireApplicant`, `requireOfficer`) и извлечение идентификатора пользователя исключительно из проверенной сессии. |
+| `AuthController`, `AuthService`, `Session`, `SmsConfirmation` | Регистрация и вход по номеру телефона и SMS-коду (`123456` в учебной реализации), проверка ролевой принадлежности (`requireApplicant`, `requireOfficer`) и извлечение идентификатора пользователя исключительно из проверенной сессии. На первом шаге первичной регистрации (`requestSmsCode`) запись `SmsConfirmation` временно создаётся по номеру `phone` с `userId = null` (кратность `0..1` со стороны `User`), а после подтверждения кода и создания профиля `User` в `AuthService.register(command)` привязывается к новому пользователю через `attachToUser(userId)`. |
 | `PatentController` | Входная точка операций заявителя: регистрация подтверждённого платежа НДФЛ по п. 6.1, просмотр списка своих платежей, подача заявления, отправка доработки (с исправлением полей заявления и файлов), просмотр своих заявлений и истории статусов, просмотр патента и подача запроса об опечатках. |
 | `OfficerController` | Входная точка сотрудника МВД / ПВС МВД: получение очереди своего подразделения без передачи подразделения от клиента, просмотр карточки заявления, взятие в проверку (`startReview`), запрос доработки, одобрение/отказ, фиксация очной выдачи патента и сверки данных (`recordPatentPickup`), рассмотрение запросов об опечатках. |
 | `PatentApplicationService` | Координирует сценарии заявителя: регистрацию подтверждённого платежа НДФЛ, подачу заявления, повторную подачу при доработке и создание запроса на исправление опечаток. |
@@ -588,16 +589,16 @@ classDiagram
 
 ### 3.2. Подача заявления (`lab04`), очередь подразделения и назначение инспектора
 1. Контракт `PatentController.submitApplication(sessionToken, command)` и внутренняя цепочка в `PatentApplicationService.submit(applicantId, command)` полностью сохраняют последовательность из [lab04](class_sequence.md).
-2. При создании заявления `PatentApplication.createSubmitted(applicantId, command, ndflPayment.id, deadlineInfo)`:
-   - устанавливается статус `SUBMITTED`, а поле `officerId` остаётся пустым (`null` — кратность `0..1` со стороны проверяющего), отражая нахождение заявки в общей очереди подразделения `command.divisionId`;
-   - в `ChangeBundle` включается обновлённый объект `NdflPayment` с вызванным методом `bindToApplication(...)`, чтобы сохранение заявления и блокировка платежа прошли в одной транзакции (`PatentRepository.saveBundle(bundle)`).
+2. При подаче заявления `PatentApplicationService.submit(applicantId, command)` вызывает фабричный метод `PatentApplication.createSubmitted(applicantId, command, ndflPayment.id, deadlineInfo)`:
+   - в созданном `PatentApplication` устанавливается статус `SUBMITTED`, а поле `officerId` остаётся пустым (`null` — кратность `0..1` со стороны проверяющего), отражая нахождение заявки в общей очереди подразделения `command.divisionId`;
+   - полученный ранее из `PatentRepository.findUsableNdflPayment(...)` объект `NdflPayment` связывает с новым заявлением сам сервис `PatentApplicationService`: он вызывает `ndflPayment.bindToApplication(bundle.application.id)` и помещает обновлённый платёж в `bundle.updatedPayment`, чтобы сохранение заявления и блокировка платежа прошли в одной транзакции (`PatentRepository.saveBundle(bundle)`).
 3. Инспектор запрашивает очередь через `OfficerController.listPendingApplications(sessionToken)` **без передачи `division` в параметрах**. `PatentOfficerService.getPendingQueue(officerId)` загружает запись сотрудника (`findOfficerById(officerId)`), считывает закреплённый за ним `officer.divisionId` и запрашивает только заявки этого подразделения (`PatentRepository.getPendingQueueByDivision(officer.divisionId)`).
 4. Когда инспектор открывает заявку и запускает проверку (`OfficerController.startReview(sessionToken, appId)`), `PatentApplication.startReview(officerId)` заполняет `officerId` и переводит заявку из `SUBMITTED` в `UNDER_REVIEW`.
 
 ### 3.3. Повторное использование платежа НДФЛ после отказа (целостность связей)
 - На диаграмме связь `NdflPayment "1" -- "0..*" PatentApplication : funds` разрешает одному платежу фигурировать в истории нескольких заявлений, при этом каждое заявление всегда сохраняет обязательную ссылку `ndflPaymentId`.
 - Правило «один платёж — только одно активное или одобренное заявление» обеспечивается полем `NdflPayment.activeApplicationId` (и проверкой в `PatentRepository.findUsableNdflPayment(paymentId, applicantId)`, требующей `paymentStatus == CONFIRMED`, `applicantId == caller`, `activeApplicationId == null`):
-  - при подаче (`createSubmitted`) вызывается `ndflPayment.bindToApplication(app.id)`, что блокирует платёж от параллельного использования;
+  - при подаче заявления (`PatentApplicationService.submit`) сервис после создания заявки через `createSubmitted` вызывает `ndflPayment.bindToApplication(bundle.application.id)`, что блокирует платёж от параллельного использования;
   - при одобрении (`approve`) блокировка сохраняется навсегда (платёж реализован в выданном патенте);
   - при отказе (`PatentApplication.reject(officerId, reason, ndflPayment)`) ссылка `ndflPaymentId` в отклонённом `PatentApplication` **не стирается и не разрывается**, но вызывается `ndflPayment.releaseLockOnReject(app.id)`, сбрасывающий `activeApplicationId` обратно в `null`. В результате история отказа остаётся полностью аудируемой, а заявитель может повторно привязать тот же `paymentId` к новому заявлению.
 
@@ -615,9 +616,10 @@ classDiagram
 
 | Текущий статус | Допустимый следующий статус | Инициатор | Метод и эффект для платежа НДФЛ |
 | --- | --- | --- | --- |
-| *(Новое)* | `SUBMITTED` | Заявитель | `PatentApplication.createSubmitted(...)`: `officerId = null`, заявка в очереди `divisionId`; `NdflPayment.bindToApplication` блокирует платёж. |
+| *(Новое)* | `SUBMITTED` | Заявитель | `PatentApplication.createSubmitted(...)`: `officerId = null`, заявка в очереди `divisionId`; `PatentApplicationService` вызывает `NdflPayment.bindToApplication`, блокируя платёж. |
 | `SUBMITTED` | `UNDER_REVIEW` | Сотрудник МВД своего подразделения | `PatentApplication.startReview(officerId)`: назначается `officerId`, платеж остаётся заблокирован. |
 | `UNDER_REVIEW` | `NEEDS_REVISION` | Сотрудник МВД | `PatentApplication.requestRevision(...)`: создаётся `RevisionRequest`, платеж остаётся заблокирован. |
 | `NEEDS_REVISION` | `SUBMITTED` | Заявитель | `PatentApplication.resubmitWithRevision(...)`: обновляются поля заявления и документы, пересчитывается срок; платеж остаётся заблокирован. |
 | `UNDER_REVIEW` | `APPROVED` | Сотрудник МВД | `PatentApplication.approve(...)`: генерируется `Patent` (`pickupDeadline = entryDate + 45 дн.`); платеж остаётся окончательно связан. |
 | `UNDER_REVIEW` | `REJECTED` | Сотрудник МВД | `PatentApplication.reject(...)`: в заявке сохраняется `ndflPaymentId`, но `ndflPayment.releaseLockOnReject` снимает активную блокировку для повторного использования. |
+
