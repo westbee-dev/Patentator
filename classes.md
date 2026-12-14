@@ -49,6 +49,8 @@ classDiagram
         -string divisionType
         -string name
         -string address
+        -string servicedTerritory
+        +servesAddress(stayAddress) bool
     }
 
     class User {
@@ -104,7 +106,8 @@ classDiagram
         -PaymentStatus paymentStatus
         -datetime paymentDate
         -int activeApplicationId
-        +createPending(applicantId, amount, paidMonthsCount, externalTxId) NdflPayment
+        +createPending(applicantId, amount, paidMonthsCount) NdflPayment
+        +attachExternalTx(externalTxId) void
         +markConfirmed(receiptNumber, receiptFileUrl, paymentDate) void
         +markFailed() void
         +isAvailableForApplication(applicantId) bool
@@ -229,6 +232,7 @@ classDiagram
         +initiateNdflPayment(sessionToken, command) PaymentInitiationResult
         +confirmNdflPayment(sessionToken, paymentId) PaymentRegistrationResult
         +getApplicantPayments(sessionToken) NdflPayment[]
+        +listDivisionsByStayAddress(sessionToken, stayAddress) Division[]
         +submitApplication(sessionToken, command) SubmitResult
         +getApplicationCard(sessionToken, appId) ApplicationCardView
         +getOpenRevisionRequest(sessionToken, appId) RevisionRequest
@@ -261,6 +265,7 @@ classDiagram
     class PatentApplicationService {
         +initiateNdflPayment(applicantId, command) PaymentInitiationResult
         +confirmNdflPayment(applicantId, paymentId) PaymentRegistrationResult
+        +listDivisionsByStayAddress(stayAddress) Division[]
         +getApplicationCard(applicantId, appId) ApplicationCardView
         +getOpenRevisionRequest(applicantId, appId) RevisionRequest
         +submit(applicantId, command) SubmitResult
@@ -298,6 +303,7 @@ classDiagram
 
     class PatentRepository {
         +findDivisionById(id) Division
+        +findDivisionsByTerritory(stayAddress) Division[]
         +findApplicantById(id) User
         +findOfficerById(id) User
         +findUsableNdflPayment(paymentId, applicantId) NdflPayment
@@ -315,6 +321,7 @@ classDiagram
         +getPendingQueueByDivision(divisionId) PatentApplication[]
         +saveBundle(bundle) SaveResult
         +getPatentById(patentId) Patent
+        +findPatentByApplicationId(appId) Patent
         +savePatent(patent) void
         +saveTypoRequest(request) void
         +getTypoById(id) TypoCorrectionRequest
@@ -490,6 +497,7 @@ classDiagram
         +StatusHistory[] history
         +RevisionRequest openRevisionRequest
         +RevisionRequest[] revisionRequests
+        +int patentId
     }
 
     class PatentDetailsView {
@@ -616,13 +624,16 @@ classDiagram
 1. Заявитель нажимает «Оплатить аванс НДФЛ» на форме `PatentApplicationForm`, указывая сумму и количество оплачиваемых месяцев (`InitiateNdflPaymentCommand`), и вызывает `PatentController.initiateNdflPayment(sessionToken, command)`.
 2. `AuthService.requireApplicant(sessionToken)` возвращает `applicantId` из проверенной сессии.
 3. `PatentApplicationService.initiateNdflPayment(applicantId, command)` загружает профиль заявителя, проверяет применимость услуги в `PatentRulesPolicy.checkEligibility(profile)` (исключая ВКС, переселенцев и нецелевые гражданства) и валидирует параметры платежа в `ApplicationValidator.validatePaymentInitiation(command)`.
-4. Сервис создаёт в `PaymentGatewayClient.createPaymentSession(paymentId, command.amount, applicantId)` платёжную сессию во внешнем банке (`PaymentSystem` из `lab01`), получая `PaymentSessionInfo` (`externalTxId`, `paymentUrl`). Фабрика `NdflPayment.createPending(applicantId, command.amount, command.paidMonthsCount, externalTxId)` создаёт запись в статусе `PENDING`, а `PatentRepository.saveNdflPayment(payment)` сохраняет её. Сервис возвращает `PaymentInitiationResult` со ссылкой `paymentUrl`.
+4. Присвоение `paymentId` и создание сессии оплаты выполняются в следующем порядке:
+   - сначала фабрика `NdflPayment.createPending(applicantId, command.amount, command.paidMonthsCount)` создаёт локальную запись в статусе `PENDING`, и `PatentRepository.saveNdflPayment(payment)` сохраняет её в БД, **присваивая новый `payment.id` (`paymentId`)**;
+   - затем сервис передаёт уже присвоенный `payment.id` в `PaymentGatewayClient.createPaymentSession(payment.id, command.amount, applicantId)`, получая от внешнего банка (`PaymentSystem` из `lab01`) `PaymentSessionInfo` (`externalTxId`, `paymentUrl`);
+   - метод `payment.attachExternalTx(sessionInfo.externalTxId)` связывает внешний идентификатор операции `externalTxId` с сохранённым `payment.id`, и `PatentRepository.saveNdflPayment(payment)` фиксирует эту связку в БД. Сервис возвращает `PaymentInitiationResult` со ссылкой `paymentUrl` и `payment.id`.
 5. Заявитель переходит по `paymentUrl` на страницу банка и вносит авансовый платёж. Банк проводит операцию и формирует банковский документ об оплате.
 6. После возврата из банка (или по нажатию «Проверить оплату») `PatentApplicationForm` вызывает `PatentController.confirmNdflPayment(sessionToken, paymentId)` → `PatentApplicationService.confirmNdflPayment(applicantId, paymentId)`.
 7. `PatentApplicationService` запрашивает у шлюза результат оплаты `PaymentGatewayClient.fetchReceipt(payment.externalTxId)`, получая `GatewayReceiptResult` (`isPaid`, `receiptNumber`, `receiptFileUrl`, `paidAt`). При `isPaid == true` вызывается `payment.markConfirmed(receiptNumber, receiptFileUrl, paidAt)` (статус переходит в `CONFIRMED`, `activeApplicationId = null`), и `PatentRepository.saveNdflPayment(payment)` фиксирует платёж. В результате заявитель получает подтверждённый `paymentId` и банковскую квитанцию (`receiptNumber`, `receiptFileUrl`), которые затем использует при подаче заявления по п. 6.2 (доступные платежи и квитанции можно также запросить через `PatentController.getApplicantPayments`).
 
 ### 3.2. Подача заявления (`lab04`), очередь подразделения и назначение инспектора
-1. Контракт `PatentController.submitApplication(sessionToken, command)` и внутренняя цепочка в `PatentApplicationService.submit(applicantId, command)` полностью сохраняют последовательность из [lab04](class_sequence.md). В команде `SubmitApplicationCommand` клиент передаёт только `divisionId` выбранного подразделения; `PatentApplicationService.submit` загружает `Division` через `PatentRepository.findDivisionById(command.divisionId)`, проверяет его существование и подставляет `division.divisionType` и `division.address` в создаваемое заявление (исключая рассинхронизацию или подмену реквизитов со стороны клиента).
+1. Контракт `PatentController.submitApplication(sessionToken, command)` и внутренняя цепочка в `PatentApplicationService.submit(applicantId, command)` полностью сохраняют последовательность из [lab04](class_sequence.md). Перед подачей заявления форма запрашивает доступные подразделения по месту пребывания заявителя (`PatentController.listDivisionsByStayAddress(sessionToken, stayAddress)` → `PatentRepository.findDivisionsByTerritory(stayAddress)`), чтобы заявитель выбрал подразделение МВД или ПВС МВД, обслуживающее его адрес пребывания по п. 6.2. В команде `SubmitApplicationCommand` клиент передаёт только `divisionId` выбранного подразделения; `PatentApplicationService.submit` загружает `Division` через `PatentRepository.findDivisionById(command.divisionId)`, проверяет его существование и обслуживание указанного места пребывания (`division.servesAddress(command.stayAddress)`), после чего подставляет `division.divisionType` и `division.address` в создаваемое заявление (исключая рассинхронизацию или подмену реквизитов со стороны клиента).
 2. При подаче заявления `PatentApplicationService.submit(applicantId, command)` вызывает фабричный метод `PatentApplication.createSubmitted(applicantId, command, ndflPayment.id, deadlineInfo)`:
    - в созданном `PatentApplication` устанавливается статус `SUBMITTED`, поля `divisionType` и `divisionAddress` заполняются из найденного `Division`, а поле `officerId` остаётся пустым (`null` — кратность `0..1` со стороны проверяющего), отражая нахождение заявки в общей очереди подразделения `command.divisionId`;
    - полученный ранее из `PatentRepository.findUsableNdflPayment(...)` объект `NdflPayment` связывает с новым заявлением сам сервис `PatentApplicationService`: он вызывает `ndflPayment.bindToApplication(bundle.application.id)` и помещает обновлённый платёж в `bundle.updatedPayment`, чтобы сохранение заявления и блокировка платежа прошли в одной транзакции (`PatentRepository.saveBundle(bundle)`).
@@ -640,11 +651,11 @@ classDiagram
 ### 3.4. Доработка заявления с исправлением и полей анкеты, и файлов
 - При выявлении ошибок инспектор вызывает `OfficerController.requestRevision(sessionToken, appId, instructions)` → создаётся `RevisionRequest` (`isResolved = false`, `requiredChanges = instructions`), статус переходит в `NEEDS_REVISION`.
 - **Получение открытого запроса заявителем:** когда заявитель открывает своё заявление в статусе `NEEDS_REVISION`, `PatentApplicationForm.loadRevisionRequest(sessionToken, appId)` запрашивает карточку заявления через `PatentController.getApplicationCard(sessionToken, appId)` (или напрямую открытый запрос через `PatentController.getOpenRevisionRequest(sessionToken, appId)`). `PatentApplicationService` проверяет принадлежность заявления текущему заявителю (`app.applicantId == applicantId`) и возвращает через `PatentRepository.findOpenRevisionRequestByAppId(appId)` активный `RevisionRequest` (с его `id` и текстом замечаний `requiredChanges`). Форма показывает заявителю указания инспектора `requiredChanges` и автоматически подставляет полученный `revisionRequest.id` в `SubmitRevisionCommand.revisionRequestId`.
-- Заявитель исправляет замечания и отправляет ответ на этот конкретный запрос через `PatentController.submitRevision(sessionToken, command)`, передавая `SubmitRevisionCommand`, который содержит `applicationId`, `revisionRequestId`, **новые/исправленные документы (`newDocuments`) и редактируемые поля самого заявления**: `updatedDivisionId`, `updatedEntryDate`, `updatedStayAddress`, `updatedPassportSeries`, `updatedPassportNumber`, `applicantComment` (если подразделение изменено, его `divisionType` и `divisionAddress` также подставляются на сервере из `PatentRepository.findDivisionById(command.updatedDivisionId)`).
+- Заявитель исправляет замечания и отправляет ответ на этот конкретный запрос через `PatentController.submitRevision(sessionToken, command)`, передавая `SubmitRevisionCommand`, который содержит `applicationId`, `revisionRequestId`, **новые/исправленные документы (`newDocuments`) и редактируемые поля самого заявления**: `updatedDivisionId`, `updatedEntryDate`, `updatedStayAddress`, `updatedPassportSeries`, `updatedPassportNumber`, `applicantComment` (если подразделение или адрес пребывания изменены, список доступных подразделений снова выбирается через `listDivisionsByStayAddress`, а сервис проверяет `division.servesAddress(command.updatedStayAddress)` и подставляет `divisionType` и `divisionAddress` из `PatentRepository.findDivisionById(command.updatedDivisionId)`).
 - `PatentApplicationService.submitRevision(applicantId, command)` валидирует команду через `ApplicationValidator.validateRevision(command)`, пересчитывает `DeadlineInfo` через `PatentRulesPolicy.calculateDeadline(command.updatedEntryDate, currentDate)` (на случай исправления даты въезда), а `PatentApplication.resubmitWithRevision(revisionId, command, deadlineInfo)` перезаписывает исправленные поля в самом `PatentApplication`, сохраняет новые `ApplicationDocument`, закрывает `RevisionRequest.markResolved()`, записывает `StatusHistory` и возвращает заявку в статус `SUBMITTED` в единой транзакции.
 
-### 3.5. Пункт 6.3: Одобрение, очная выдача (`recordPickup`) и исправление опечаток
-- При положительном решении `OfficerController.approveApplication(sessionToken, appId)` создаёт `Patent` с `pickupDeadline = entryDate + 45 дней` и `pickedUpAt = null`.
+### 3.5. Пункт 6.3: Одобрение, просмотр патента, очная выдача (`recordPickup`) и исправление опечаток
+- При положительном решении `OfficerController.approveApplication(sessionToken, appId)` создаёт `Patent` с `pickupDeadline = entryDate + 45 дней` и `pickedUpAt = null`. В карточке одобренного заявления `ApplicationCardView` (`PatentController.getApplicationCard(sessionToken, appId)`) поле `patentId` заполняется идентификатором созданного патента (через `PatentRepository.findPatentByApplicationId(appId)`), по которому заявитель открывает сведения о выданном патенте через **`PatentController.getPatentDetails(sessionToken, card.patentId)`**.
 - **Очная выдача патента:** когда заявитель является в подразделение МВД за готовым бланком в пределах 45 дней от даты въезда, он предъявляет документ и сверяет свои персональные данные на бланке, а сотрудник ведомства, выдающий патент, фиксирует факт выдачи и результат сверки через **`OfficerController.recordPatentPickup(sessionToken, patentId, isVerifiedByApplicant, isDataCorrect)`** → `PatentOfficerService.recordPatentPickup(...)` → **`Patent.recordPickup(officerId, verified, isCorrect)`** (устанавливает `pickedUpAt`, `isVerifiedByApplicant`, `isDataCorrect`) и сохраняет изменения в `PatentRepository.savePatent(patent)`.
 - Если при проверке (в том числе после выдачи) обнаружена опечатка в ФИО, дате рождения или паспорте, заявитель подаёт `ReportTypoCommand` через `PatentController.reportTypo(sessionToken, command)`, после чего сотрудник через `OfficerController.resolveTypoRequest(...)` подтверждает или отклоняет правку в бланке (`Patent.applyTypoCorrection`).
 
