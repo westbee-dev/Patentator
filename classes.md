@@ -331,6 +331,8 @@ classDiagram
         +savePatent(patent) void
         +saveTypoRequest(request) void
         +getTypoById(id) TypoCorrectionRequest
+        +getTyposByPatentId(patentId) TypoCorrectionRequest[]
+        +getOpenTyposByDivision(divisionId) TypoCorrectionRequest[]
         +beginTransaction() void
         +commit() void
         +rollback() void
@@ -484,6 +486,13 @@ classDiagram
         +string message
     }
 
+    class SaveResult {
+        +bool isSuccess
+        +int applicationId
+        +int patentId
+        +string errorMessage
+    }
+
     class ApplicationSummaryView {
         +int applicationId
         +string applicantFullName
@@ -578,6 +587,7 @@ classDiagram
 
     PatentApplication ..> ChangeBundle : generates
     PatentRepository ..> ChangeBundle : saves atomically
+    PatentRepository ..> SaveResult : returns
 
     User ..> Role
     NdflPayment ..> PaymentStatus
@@ -612,11 +622,11 @@ classDiagram
 | `PatentController` | Входная точка операций заявителя: инициация оплаты и подтверждение квитанции НДФЛ по п. 6.1, просмотр списка своих платежей, подача заявления, просмотр карточки заявления (`getApplicationCard`) и открытого запроса на доработку (`getOpenRevisionRequest`), отправка доработки (с исправлением полей заявления и файлов), просмотр своих заявлений и истории статусов, просмотр патента и подача запроса об опечатках. |
 | `OfficerController` | Входная точка сотрудника МВД / ПВС МВД: получение очереди своего подразделения без передачи подразделения от клиента, просмотр карточки заявления, взятие в проверку (`startReview`), запрос доработки, одобрение/отказ, фиксация очной выдачи патента и сверки данных (`recordPatentPickup`), рассмотрение запросов об опечатках. |
 | `PatentApplicationService` | Координирует сценарии заявителя: инициацию оплаты и получение банковской квитанции НДФЛ, загрузку карточки заявления и открытого запроса на доработку (с проверкой владельца), подачу заявления (с подстановкой реквизитов `Division` по `divisionId`), повторную подачу при доработке и создание запроса на исправление опечаток. |
-| `PatentOfficerService` | Координирует сценарии сотрудника: загружает профиль инспектора и фильтрует очередь строго по его `officer.divisionId`, проверяет принадлежность заявления этому подразделению при проверке/решении/выдаче и управляет блокировкой или освобождением платежа НДФЛ при решении. |
+| `PatentOfficerService` | Координирует сценарии сотрудника: загружает профиль инспектора и фильтрует очередь строго по его `officer.divisionId`, проверяет принадлежность заявления этому подразделению при проверке/решении/выдаче, при одобрении формирует объект `Patent` (с расчётом `pickupDeadline` через `PatentRulesPolicy`) и передаёт его в `PatentApplication.approve(officerId, patent)`, а при отказе освобождает платёж НДФЛ. |
 | `PaymentGatewayClient` | Адаптер интеграции с внешним платёжным шлюзом (`PaymentSystem` из `lab01`): создаёт платёжную сессию с URL оплаты (`createPaymentSession`) и получает от банка данные и файл сформированной квитанции (`fetchReceipt`) по п. 6.1. |
 | `PatentRulesPolicy` | Эксперт предметных правил раздела 6: проверяет применимость услуги по гражданству и льготным статусам (ВКС, переселение), рассчитывает `submissionDeadline = entryDate + 30 дней` (п. 6.2) и `pickupDeadline = entryDate + 45 дней` (п. 6.3). |
 | `ApplicationValidator` | Проверяет параметры инициации оплаты (`validatePaymentInitiation`), реквизиты первичной подачи (`validate`) и данные/документы при доработке (`validateRevision`). |
-| `PatentRepository` | Слой доступа к БД (Repository / Unit of Work): читает и сохраняет сущности, проверяет уникальность и доступность платежа НДФЛ, фильтрует очередь по `divisionId` инспектора, находит открытый `RevisionRequest` по заявлению и атомарно фиксирует `ChangeBundle` в транзакции. |
+| `PatentRepository` | Слой доступа к БД (Repository / Unit of Work): читает и сохраняет сущности, проверяет уникальность и доступность платежа НДФЛ, фильтрует очередь по `divisionId` инспектора, находит открытый `RevisionRequest` по заявлению, загружает обращения об опечатках по патенту (`getTyposByPatentId`) и атомарно фиксирует `ChangeBundle` в транзакции. Метод `saveBundle(bundle)` возвращает `SaveResult` — контракт исхода транзакции (`isSuccess`, присвоенный или обновлённый `applicationId`, `patentId` при наличии сгенерированного патента в пакете и `errorMessage` при откате), по которому вызывающий сервис формирует `SubmitResult`, `ReviewResult` или `DecisionResult`. |
 | `Division` | Справочник подразделений МВД и ПВС МВД, к которым приписаны инспекторы и из которого сервер подставляет `divisionType` и `address` в заявление по выбранному `divisionId`. |
 | `User` | Пользователь системы (`APPLICANT` или `OFFICER`). Для сотрудника хранится привязка `divisionId` к его подразделению, определяющая доступную очередь заявлений. |
 | `NdflPayment` | Авансовый платёж НДФЛ (п. 6.1). Связан с одним заявителем (`applicantId`), хранит уникальный идентификатор банковской операции `externalTxId`, уникальный номер квитанции `receiptNumber`, ссылку на банковский документ `receiptFileUrl` и `activeApplicationId` для контроля блокировки: исторически на один платёж могут ссылаться несколько заявлений (`0..*`), но одновременно заблокирован платёж может быть только одним активным или одобренным заявлением. |
@@ -661,7 +671,8 @@ classDiagram
 - `PatentApplicationService.submitRevision(applicantId, command)` валидирует команду через `ApplicationValidator.validateRevision(command)`, пересчитывает `DeadlineInfo` через `PatentRulesPolicy.calculateDeadline(command.updatedEntryDate, currentDate)` (на случай исправления даты въезда) и вызывает `PatentApplication.resubmitWithRevision(revisionId, command, division, deadlineInfo)`. Фабричный/доменный метод перезаписывает исправленные поля в самом `PatentApplication` (включая `divisionId`, `divisionType`, `divisionAddress` из переданного `division`), **очищает `officerId = null` при возврате в очередь (`SUBMITTED`), снимая назначение прежнего инспектора** (чтобы заявку, в том числе при смене подразделения, мог взять в работу сотрудник актуального `divisionId`), сохраняет новые `ApplicationDocument`, закрывает `RevisionRequest.markResolved()`, записывает `StatusHistory` и фиксирует изменения в единой транзакции.
 
 ### 3.5. Пункт 6.3: Одобрение, просмотр патента, очная выдача (`recordPickup`) и исправление опечаток
-- При положительном решении `OfficerController.approveApplication(sessionToken, appId)` создаёт `Patent` с `pickupDeadline = entryDate + 45 дней` и `pickedUpAt = null`. В карточке одобренного заявления `ApplicationCardView` (`PatentController.getApplicationCard(sessionToken, appId)`) поле `patentId` заполняется идентификатором созданного патента (через `PatentRepository.findPatentByApplicationId(appId)`), по которому заявитель открывает сведения о выданном патенте через **`PatentController.getPatentDetails(sessionToken, card.patentId)`**.
+- При положительном решении `OfficerController.approveApplication(sessionToken, appId)` делегирует операцию в `PatentOfficerService.approve(officerId, appId)`. Сервис загружает заявление и профиль заявителя, вычисляет `pickupDeadline = PatentRulesPolicy.calculatePatentPickupDeadline(app.entryDate)` (`entryDate + 45 дней`), **создаёт экземпляр `Patent`** (с `pickedUpAt = null`, паспортными и анкетными данными) и передаёт его в `PatentApplication.approve(officerId, patent)`. Доменный метод `approve` проверяет статус и назначение инспектора, переводит заявление в `APPROVED`, включает переданный `patent` в `ChangeBundle.generatedPatent` и добавляет запись `StatusHistory`, а `PatentRepository.saveBundle(bundle)` сохраняет всё атомарно и возвращает `SaveResult` с присвоенным `patentId`.
+- В карточке одобренного заявления `ApplicationCardView` (`PatentController.getApplicationCard(sessionToken, appId)`) поле `patentId` заполняется идентификатором созданного патента (через `PatentRepository.findPatentByApplicationId(appId)`), по которому заявитель открывает сведения о выданном патенте через **`PatentController.getPatentDetails(sessionToken, card.patentId)`**. При формировании `PatentDetailsView` контроллер загружает сам патент через `PatentRepository.getPatentById(patentId)` и **список обращений об опечатках именно по этому патенту через `PatentRepository.getTyposByPatentId(patentId)`**, заполняя `PatentDetailsView.typoRequests`.
 - **Очная выдача патента:** когда заявитель является в подразделение МВД за готовым бланком в пределах 45 дней от даты въезда, он предъявляет документ и сверяет свои персональные данные на бланке, а сотрудник ведомства, выдающий патент, фиксирует факт выдачи и результат сверки через **`OfficerController.recordPatentPickup(sessionToken, patentId, isVerifiedByApplicant, isDataCorrect)`** → `PatentOfficerService.recordPatentPickup(...)` → **`Patent.recordPickup(officerId, verified, isCorrect)`** (устанавливает `pickedUpAt`, `isVerifiedByApplicant`, `isDataCorrect`) и сохраняет изменения в `PatentRepository.savePatent(patent)`.
 - Если при проверке (в том числе после выдачи) обнаружена опечатка в ФИО, дате рождения или паспорте, заявитель подаёт `ReportTypoCommand` через `PatentController.reportTypo(sessionToken, command)`, после чего сотрудник через `OfficerController.resolveTypoRequest(...)` подтверждает или отклоняет правку в бланке (`Patent.applyTypoCorrection`).
 
@@ -673,7 +684,8 @@ classDiagram
 | `SUBMITTED` | `UNDER_REVIEW` | Сотрудник МВД своего подразделения | `PatentApplication.startReview(officerId)`: назначается `officerId`, платеж остаётся заблокирован. |
 | `UNDER_REVIEW` | `NEEDS_REVISION` | Сотрудник МВД | `PatentApplication.requestRevision(...)`: создаётся `RevisionRequest`, платеж остаётся заблокирован. |
 | `NEEDS_REVISION` | `SUBMITTED` | Заявитель | `PatentApplication.resubmitWithRevision(...)`: обновляются поля заявления (включая реквизиты `Division`) и документы, пересчитывается срок, `officerId` сбрасывается в `null` при возврате в очередь; платеж остаётся заблокирован. |
-| `UNDER_REVIEW` | `APPROVED` | Сотрудник МВД | `PatentApplication.approve(...)`: генерируется `Patent` (`pickupDeadline = entryDate + 45 дн.`); платеж остаётся окончательно связан. |
+| `UNDER_REVIEW` | `APPROVED` | Сотрудник МВД | `PatentOfficerService.approve(...)` создаёт `Patent` (`pickupDeadline = entryDate + 45 дн.`) и передаёт его в `PatentApplication.approve(officerId, patent)`; заявка переходит в `APPROVED`, `Patent` сохраняется в `ChangeBundle`, платёж остаётся окончательно связан. |
 | `UNDER_REVIEW` | `REJECTED` | Сотрудник МВД | `PatentApplication.reject(...)`: в заявке сохраняется `ndflPaymentId`, но `ndflPayment.releaseLockOnReject` снимает активную блокировку для повторного использования. |
+
 
 
